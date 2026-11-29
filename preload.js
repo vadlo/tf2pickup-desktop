@@ -515,6 +515,7 @@ function setupAutoRequeue() {
   let scheduled = false
   let triggered = false
   let myGameActive = false
+  let myGamePath = ''
   let myGameWasLive = false
   let joinInFlight = false
   let lastJoinAttempt = 0
@@ -766,9 +767,14 @@ function setupAutoRequeue() {
 
     if (active && gameNumber) {
       myGameActive = true
+      myGamePath = path
       rememberMyGame(gameNumber)
       triggered = false
-    } else if (myGameActive && !active) {
+    } else if (myGameActive && !active && path === myGamePath) {
+      // Only the queue page that actually showed the banner can report the end
+      // of the game. Without the path check, navigating to any other page
+      // during a live game looked like "the banner disappeared" and the
+      // auto-requeue immediately dragged the player back to the queue.
       myGameActive = false
       triggerRequeue()
     }

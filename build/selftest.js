@@ -746,6 +746,47 @@ async function testQueueCooldown() {
   )
 }
 
+async function testGameNavigationDoesNotRequeue() {
+  resetIntervals()
+  const snackbar = `<div class="snackbar">
+      <span>You are involved in a currently running game</span>
+      <a href="/games/42" class="button">Go back to the game</a>
+    </div>`
+  const { dom, assigned, location } = createPage(queuePage({ snackbar }), 'https://tf2-pick-up.ru/q/auto-6v6')
+  bindWindow(dom.window, location)
+  const clicks = trackJoinClicks(dom.window)
+  loadPreload(makeIpc({ 'auto-requeue:config': requeueConfig }))
+  await sleep(600)
+
+  record(
+    'Лобби + переход: сразу после загрузки автозаход не срабатывает',
+    assigned.length === 0 && clicks.length === 0,
+    `assigned=${JSON.stringify(assigned)} clicks=${JSON.stringify(clicks)}`,
+  )
+
+  // htmx navigation keeps the preload alive: the URL changes and the banner
+  // disappears together, which used to look like "the game has ended".
+  dom.window.history.pushState({}, '', '/players/76561198000000000')
+  dom.window.document.getElementById('running-game-snackbar').innerHTML = ''
+  await sleep(900)
+
+  record(
+    'Лобби + переход: страница не перебивается автозаходом',
+    assigned.length === 0 && clicks.length === 0,
+    `assigned=${JSON.stringify(assigned)} clicks=${JSON.stringify(clicks)}`,
+  )
+
+  // Returning to the queue page after the game really ended must still requeue.
+  dom.window.history.pushState({}, '', '/q/auto-6v6')
+  await sleep(1200)
+
+  record(
+    'Лобби + возврат в очередь: автозаход срабатывает',
+    clicks.length === 1 && clicks[0] === 'soldier-1',
+    `clicks=${JSON.stringify(clicks)} assigned=${JSON.stringify(assigned)}`,
+  )
+}
+
 async function testSnackbarOnQueuePage() {
   resetIntervals()
   const snackbar = `<div class="snackbar">
@@ -1492,6 +1533,7 @@ async function main() {
   await testQueueJoinPreferredSlot()
   await testQueueFallbackSlot()
   await testQueueCooldown()
+  await testGameNavigationDoesNotRequeue()
   await testSnackbarOnQueuePage()
   await testDisabledConfig()
   await testPreReady()
