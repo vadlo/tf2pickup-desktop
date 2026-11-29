@@ -432,6 +432,9 @@ let transitionDisableKey = null
 // Once a page needs shrinking, keep the zoom at most that small for the rest
 // of the session so later pages never flash a larger (un-scaled) layout first.
 let sessionZoomFloor = 1
+// The window width the floor was calculated for. When the window grows, the
+// floor must grow too, otherwise the page stays small after shrinking it.
+let lastWindowWidth = 0
 
 function readPageMetrics(webContents) {
   const read = webContents
@@ -602,6 +605,7 @@ function createMainWindow() {
   })
 
   mainWindow.setMenu(null)
+  lastWindowWidth = mainWindow.getContentSize()[0] || 0
   // Apply the width-based zoom before the first paint so the site is never
   // shown unscaled, even for a moment.
   applyWidthZoom(mainWindow.webContents)
@@ -624,12 +628,26 @@ function createMainWindow() {
     applyWidthZoom(mainWindow?.webContents)
     scheduleAutoZoom(mainWindow?.webContents)
   }
-  mainWindow.on('resize', refit)
-  mainWindow.on('maximize', refit)
-  mainWindow.on('unmaximize', refit)
-  mainWindow.on('enter-full-screen', refit)
-  mainWindow.on('leave-full-screen', refit)
-  mainWindow.on('restore', refit)
+  const refitForResize = () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      const [width] = mainWindow.getContentSize()
+      if (width > 0) {
+        // Allow the zoom to grow back when the window is enlarged, but keep
+        // the previous floor when it shrinks so pages do not flash larger.
+        if (lastWindowWidth > 0 && width > lastWindowWidth) {
+          sessionZoomFloor = Math.min(1, sessionZoomFloor * (width / lastWindowWidth))
+        }
+        lastWindowWidth = width
+      }
+    }
+    refit()
+  }
+  mainWindow.on('resize', refitForResize)
+  mainWindow.on('maximize', refitForResize)
+  mainWindow.on('unmaximize', refitForResize)
+  mainWindow.on('enter-full-screen', refitForResize)
+  mainWindow.on('leave-full-screen', refitForResize)
+  mainWindow.on('restore', refitForResize)
   mainWindow.webContents.on('will-navigate', () => {
     applyWidthZoom(mainWindow?.webContents)
   })

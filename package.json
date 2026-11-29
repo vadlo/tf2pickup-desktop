@@ -1,6 +1,6 @@
 {
   "name": "tf2pickup-desktop",
-  "version": "1.0.21",
+  "version": "1.0.22",
   "description": "Desktop client for tf2pick-up.ru with Team Fortress 2 integration",
   "main": "main.js",
   "private": true,

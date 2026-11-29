@@ -1325,6 +1325,12 @@ async function testThemeAssets() {
     'Тема: файлы темы попадают в сборку',
     Array.isArray(pkg.build?.files) && pkg.build.files.includes('theme/**/*'),
   )
+  record(
+    'Масштаб: минимальный масштаб 0.9 и рост при расширении окна',
+    mainJs.includes('const ZOOM_HEIGHT_FLOOR = 0.9') &&
+      mainJs.includes('sessionZoomFloor * (width / lastWindowWidth)') &&
+      mainJs.includes("mainWindow.on('resize', refitForResize)"),
+  )
 }
 
 async function testSettingsUi() {
