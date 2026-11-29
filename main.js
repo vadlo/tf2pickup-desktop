@@ -424,7 +424,7 @@ const ZOOM_MAX = 1
 // on long pages, so the height-driven shrink stops at a readable scale. The
 // width-driven scale may go lower, because that is required to fit narrow
 // windows without horizontal scrolling.
-const ZOOM_HEIGHT_FLOOR = 0.75
+const ZOOM_HEIGHT_FLOOR = 0.825
 
 let autoZoomTimer = null
 let autoZoomSeq = 0
